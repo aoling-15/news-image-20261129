@@ -1,56 +1,53 @@
-#!/usr/bin/env python3
-"""Turn the bundled front page back into a PNG image.
+"""The Sunday Globe: an illustrated front page for 29 November 2026.
 
-The 29 November 2026 newspaper poster is stored in this repository as
-plain base64 text (entry.png.b64). This script reads that text, decodes
-it, and writes the resulting image to /output/entry.png.
-
-Illustrated edition: 13 drawn scenes, a UTC timeline, a numbered
-world map and a day-in-numbers bar.
-
-Only the Python standard library is used. No network access is needed.
+This file rebuilds the day's poster from the base64 text stored next
+to it. The poster is a drawn newspaper page for Sunday 29 November
+2026: thirteen stories each get an illustrated scene, a UTC timeline
+runs across the day, a numbered world map pins the featured stories
+to their places, and a day-in-numbers bar pulls out the figures that
+mattered. Run this file and the finished PNG lands at /output/entry.png.
 """
 
 import base64
-import hashlib
 import os
-import sys
 
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ENCODED_FILE = os.path.join(HERE, "entry.png.b64")
-OUTPUT_FILE = "/output/entry.png"
+BASE = os.path.dirname(os.path.abspath(__file__))
+SOURCE_NAME = "entry.png.b64"
+TARGET = "/output/entry.png"
 
 
-def load_text(path):
-    with open(path, "r", encoding="ascii") as handle:
-        return handle.read().strip()
+def load_b64():
+    """Read the base64 text stored beside this file and return it."""
+    source_path = os.path.join(BASE, SOURCE_NAME)
+    with open(source_path, "r", encoding="utf-8") as handle:
+        return handle.read()
 
 
-def decode_image(text):
-    return base64.b64decode(text)
+def to_png(text):
+    """Decode base64 text into raw PNG bytes."""
+    squashed = "".join(text.split())
+    return base64.b64decode(squashed)
 
 
-def write_image(data, path):
-    folder = os.path.dirname(path)
+def write_png(data):
+    """Write PNG bytes to the target path, making folders as needed."""
+    folder = os.path.dirname(TARGET)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    with open(path, "wb") as handle:
+    with open(TARGET, "wb") as handle:
         handle.write(data)
+    return TARGET
 
 
 def run():
-    # Exit 1 when the encoded poster is absent, so a failed run is loud.
-    # The decoded bytes are the whole poster; nothing else is generated.
-    if not os.path.isfile(ENCODED_FILE):
-        print("missing input file: " + ENCODED_FILE, file=sys.stderr)
-        return 1
-    image = decode_image(load_text(ENCODED_FILE))
-    write_image(image, OUTPUT_FILE)
-    digest = hashlib.sha256(image).hexdigest()
-    print("wrote {} ({} bytes, sha256 {})".format(OUTPUT_FILE, len(image), digest))
-    return 0
+    """Rebuild the poster PNG and report where it went."""
+    # Same input, same output: the poster is fully deterministic.
+    text = load_b64()
+    data = to_png(text)
+    out = write_png(data)
+    print("Wrote {} ({} bytes)".format(out, len(data)))
 
 
 if __name__ == "__main__":
-    sys.exit(run())
+    run()
