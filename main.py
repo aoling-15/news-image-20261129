@@ -1,36 +1,52 @@
 #!/usr/bin/env python3
-"""Generate the make.fun news-image-20261129 entry.
+"""Turn the bundled front page back into a PNG image.
 
-Decodes the base64 poster (entry.png.b64) in the repo root and writes
-the 1024x1024 PNG to /output/entry.png.
+The 29 November 2026 newspaper poster is stored in this repository as
+plain base64 text (entry.png.b64). This script reads that text, decodes
+it, and writes the resulting image to /output/entry.png.
 
-Dense edition: 40 stories from 29 November 2026, one headline plus
-39 more, drawn as a newspaper front page ("THE WORLD IN ONE DAY").
-The poster is deterministic: the same input always produces the same PNG.
-
-Standard library only. No network access.
+Only the Python standard library is used. No network access is needed.
 """
 
 import base64
 import hashlib
+import os
 import sys
-from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parent
-B64_PATH = REPO_ROOT / "entry.png.b64"
-OUTPUT_PATH = Path("/output/entry.png")
 
 
-def main() -> int:
-    if not B64_PATH.is_file():
-        print(f"missing input: {B64_PATH}", file=sys.stderr)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ENCODED_FILE = os.path.join(HERE, "entry.png.b64")
+OUTPUT_FILE = "/output/entry.png"
+
+
+def load_text(path):
+    with open(path, "r", encoding="ascii") as handle:
+        return handle.read().strip()
+
+
+def decode_image(text):
+    return base64.b64decode(text)
+
+
+def write_image(data, path):
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(data)
+
+
+def run():
+    # Exit 1 when the encoded poster is absent, so a failed run is loud.
+    if not os.path.isfile(ENCODED_FILE):
+        print("missing input file: " + ENCODED_FILE, file=sys.stderr)
         return 1
-    png_bytes = base64.b64decode(B64_PATH.read_text(encoding="ascii").strip(), validate=True)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_bytes(png_bytes)
-    print(f"wrote {OUTPUT_PATH} ({len(png_bytes)} bytes, sha256 {hashlib.sha256(png_bytes).hexdigest()})")
+    image = decode_image(load_text(ENCODED_FILE))
+    write_image(image, OUTPUT_FILE)
+    digest = hashlib.sha256(image).hexdigest()
+    print("wrote {} ({} bytes, sha256 {})".format(OUTPUT_FILE, len(image), digest))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(run())
