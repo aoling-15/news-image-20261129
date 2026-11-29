@@ -5,6 +5,9 @@ The 29 November 2026 newspaper poster is stored in this repository as
 plain base64 text (entry.png.b64). This script reads that text, decodes
 it, and writes the resulting image to /output/entry.png.
 
+Illustrated edition: 13 drawn scenes, a UTC timeline, a numbered
+world map and a day-in-numbers bar.
+
 Only the Python standard library is used. No network access is needed.
 """
 
@@ -38,6 +41,7 @@ def write_image(data, path):
 
 def run():
     # Exit 1 when the encoded poster is absent, so a failed run is loud.
+    # The decoded bytes are the whole poster; nothing else is generated.
     if not os.path.isfile(ENCODED_FILE):
         print("missing input file: " + ENCODED_FILE, file=sys.stderr)
         return 1
