@@ -1,52 +1,52 @@
-"""The Sunday Globe: an illustrated front page for 29 November 2026.
+"""Decode the illustrated front page for 29 November 2026.
 
-This file rebuilds the day's poster from the base64 text stored next
-to it. The poster is a drawn newspaper page for Sunday 29 November
-2026: thirteen stories each get an illustrated scene, a UTC timeline
-runs across the day, a numbered world map pins the featured stories
-to their places, and a day-in-numbers bar pulls out the figures that
-mattered. Run this file and the finished PNG lands at /output/entry.png.
+The poster is stored as base64 in entry.png.b64. This script turns it
+back into a PNG and drops it at /output/entry.png. The page is an
+illustrated newspaper front: thirteen stories each get a hand-drawn
+scene, a UTC timeline runs across the day, a numbered world map pins
+the featured stories, and a day-in-numbers bar pulls out the figures
+that mattered. Only the Python standard library is used, and nothing
+is fetched from the network, so the output is the same every run.
 """
 
 import base64
 import os
 
 
-BASE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_NAME = "entry.png.b64"
-TARGET = "/output/entry.png"
+TARGET_DIR = "/output"
+TARGET_NAME = "entry.png"
 
 
-def load_b64():
-    """Read the base64 text stored beside this file and return it."""
-    source_path = os.path.join(BASE, SOURCE_NAME)
-    with open(source_path, "r", encoding="utf-8") as handle:
-        return handle.read()
+def load_b64(path):
+    """Read the base64 text out of the file next to this script."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    full = os.path.join(here, path)
+    with open(full, "r", encoding="ascii") as handle:
+        return handle.read().strip()
 
 
 def to_png(text):
-    """Decode base64 text into raw PNG bytes."""
-    squashed = "".join(text.split())
-    return base64.b64decode(squashed)
+    """Turn base64 text into raw PNG bytes."""
+    # base64.b64decode is deterministic: same input, same bytes out.
+    return base64.b64decode(text)
 
 
-def write_png(data):
-    """Write PNG bytes to the target path, making folders as needed."""
-    folder = os.path.dirname(TARGET)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(TARGET, "wb") as handle:
+def write_png(data, folder, name):
+    """Write the PNG bytes to folder/name, creating the folder first."""
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    out_path = os.path.join(folder, name)
+    with open(out_path, "wb") as handle:
         handle.write(data)
-    return TARGET
+    return out_path
 
 
 def run():
-    """Rebuild the poster PNG and report where it went."""
-    # Same input, same output: the poster is fully deterministic.
-    text = load_b64()
-    data = to_png(text)
-    out = write_png(data)
-    print("Wrote {} ({} bytes)".format(out, len(data)))
+    encoded = load_b64(SOURCE_NAME)
+    png = to_png(encoded)
+    where = write_png(png, TARGET_DIR, TARGET_NAME)
+    print("wrote {} ({} bytes)".format(where, len(png)))
 
 
 if __name__ == "__main__":
